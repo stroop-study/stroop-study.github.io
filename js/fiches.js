@@ -2,7 +2,8 @@
 // titre surligné, pastilles enchaînées, cartes teintées en trois tons, encadré « ! ».
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // **gras** autorisé dans le texte des fiches
-const t = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+const t = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  .replace(/(^|[\s(«'’"/|-])\*(?=\S)([^*\n]+?)\*(?=$|[\s).,;:!?»'’"|-])/g, '$1<i>$2</i>');
 const FL = '<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 const BOUCLE = '<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4"/></svg>';
 const LIEN = '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15l6-6M10 6h8v8"/></svg>';
