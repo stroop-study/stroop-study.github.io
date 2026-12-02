@@ -12,7 +12,7 @@ import * as S from './store.js';
 import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.4.0';
+const VERSION = '3.4.1';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -616,7 +616,7 @@ async function viewMatiere(code) {
               <span class="bar duo"><span class="seen" style="width:${Math.round((vus / ids.length) * 100)}%"></span><span style="width:${mm}%"></span></span>${etape ? `<span class="small muted etape">${esc(etape)}</span>` : ''}</span>
             </button>
             ${notionsDe(c).length > 1 ? `<button class="icon-btn deplier" data-deplier="${esc(c.id)}" aria-expanded="${st.ouverts.has(c.id)}" aria-label="Choisir les notions : ${esc(c.titre)}">${ic('down')}</button>` : ''}
-            ${c.cours?.length || c.fiche?.length ? `<button class="icon-btn fiche-btn" data-fiche="${esc(c.id)}" aria-label="Fiche de cours : ${esc(c.titre)}">${ic('book')}</button>` : ''}
+            ${c.cours?.length || c.fiche?.length ? `<button class="icon-btn fiche-btn" data-fiche="${esc(c.id)}" aria-label="${c.cours?.length ? 'Notions à réviser' : 'Fiche de cours'} : ${esc(c.titre)}">${ic('book')}</button>` : ''}
           </div>
           ${st.ouverts.has(c.id) ? `<div class="nsel">${notionsDe(c).map((n) => `<button class="ncheck" data-nchap="${esc(c.id)}" data-nnom="${esc(n)}" aria-pressed="${st.sel.has(c.id) && (!st.notions[c.id] || st.notions[c.id].has(n))}"><span class="box" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">${IC.check}</svg></span><span class="nom">${esc(n)}</span>${pdot(c.id, n)}</button>`).join('')}</div>` : ''}`;
         }).join('')}
@@ -644,7 +644,7 @@ async function viewMatiere(code) {
       if (st.depuis && !st.depuis.n) st.depuis = null;
       render(); $app.querySelector(`[data-nchap="${CSS.escape(c.id)}"][data-nnom="${CSS.escape(b.dataset.nnom)}"]`)?.focus({ preventScroll: true });
     });
-    $app.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => { const c = chaps.find((k) => k.id === b.dataset.fiche); c.cours?.length ? go(`#/fiche/${encodeURIComponent(code)}/${encodeURIComponent(c.id)}/0`) : ficheSheet(m, c); });
+    $app.querySelectorAll('[data-fiche]').forEach((b) => b.onclick = () => { const c = chaps.find((k) => k.id === b.dataset.fiche); c.cours?.length ? go(`#/reviser/${encodeURIComponent(code)}/${encodeURIComponent(c.id)}`) : ficheSheet(m, c); });
     $app.querySelectorAll('[data-partie]').forEach((b) => b.onclick = () => { quitteDepuis(); const p = b.dataset.partie; const cs = chaps.filter((c) => c.partie === p); const on = cs.every((c) => st.sel.has(c.id) && !st.notions[c.id]); cs.forEach((c) => { delete st.notions[c.id]; on ? st.sel.delete(c.id) : st.sel.add(c.id); }); render(); });
     document.getElementById('all').onclick = () => { quitteDepuis(); st.notions = {}; if (all) st.sel.clear(); else chaps.forEach((c) => st.sel.add(c.id)); render(); };
     document.getElementById('tousChap')?.addEventListener('click', () => { st.depuis = null; st.notions = {}; st.sel = new Set(chaps.map((c) => c.id)); render(); });
