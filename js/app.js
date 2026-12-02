@@ -12,7 +12,7 @@ import * as S from './store.js';
 import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.4.1';
+const VERSION = '3.4.2';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -1500,7 +1500,7 @@ async function viewSession() {
       const pts = st.points || (st.points = new Set());
       const n = it.attendus.length, k = pts.size;
       body = `<h2 class="qt">${qText}</h2>
-        ${!st.vu ? `<label class="field"><span class="sr">Ta réponse</span><textarea id="red" rows="7" placeholder="Rédige ta réponse, ou fais-la dans ta tête, puis compare au corrigé. Rien n’est enregistré.">${esc(st.text)}</textarea></label>`
+        ${!st.vu && !st.answered ? `<label class="field"><span class="sr">Ta réponse</span><textarea id="red" rows="7" placeholder="Rédige ta réponse, ou fais-la dans ta tête, puis compare au corrigé. Rien n’est enregistré.">${esc(st.text)}</textarea></label>`
           : `${st.text.trim() ? `<details class="card red-brouillon"><summary class="small"><b>Ta réponse</b></summary><p class="small" style="white-space:pre-wrap;margin:8px 0 0">${esc(st.text)}</p></details>` : ''}
           <p class="small muted" style="margin:0">${st.answered ? 'Les points attendus :' : 'Coche les points que tu avais dans ta réponse :'}</p>
           <div class="list">${it.attendus.map((a, i) => `<button class="choice ${st.answered ? (pts.has(i) ? 'ok' : 'miss') : ''}" data-pt="${i}" aria-pressed="${pts.has(i)}" ${st.answered ? 'disabled' : ''}><span class="mk s">${pts.has(i) ? `<svg class="ic" viewBox="0 0 24 24">${IC.check}</svg>` : ''}</span><span>${esc(a)}</span></button>`).join('')}</div>
