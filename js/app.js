@@ -12,7 +12,7 @@ import * as S from './store.js';
 import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.4.2';
+const VERSION = '3.4.3';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -22,6 +22,9 @@ let lastRecap = null;
 
 /* ================= Utilitaires ================= */
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// Gras (**…**) et italique (*…*) dans les explications, versos et points attendus, comme dans les fiches.
+const md = (s) => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+  .replace(/(^|[\s(«'’"/|-])\*(?=\S)([^*\n]+?)\*(?=$|[\s).,;:!?»'’"|-])/g, '$1<i>$2</i>');
 const IC = {
   home: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
   book: '<path d="M12 6.5C10.3 5.2 7.6 4.6 4 4.8v13.4c3.6-.2 6.3.4 8 1.8 1.7-1.4 4.4-2 8-1.8V4.8c-3.6-.2-6.3.4-8 1.7zM12 6.5V20"/>',
@@ -1378,7 +1381,7 @@ async function viewSession() {
   const feedback = (extraHtml = '') => {
     if (!st.answered) return '';
     const title = st.timeout ? (st.autoValid ? (st.correct ? 'Temps écoulé, mais ta réponse était juste !' : 'Temps écoulé : ta réponse a été validée telle quelle.') : 'Temps écoulé !') : st.skip ? 'Pas de souci, on la reverra.' : st.requalifie ? 'C’est noté : réponse comptée juste.' : st.correct ? 'Bien joué !' : 'Pas tout à fait.';
-    return `<div class="feedback ${st.correct ? 'ok' : 'ko'}" role="status"><b>${title}</b>${extraHtml}${esc(it.explication || '')}${figureHtml(it.figureCorrection)}${boxNote()}
+    return `<div class="feedback ${st.correct ? 'ok' : 'ko'}" role="status"><b>${title}</b>${extraHtml}${md(it.explication || '')}${figureHtml(it.figureCorrection)}${boxNote()}
       ${!st.correct ? ficheLink() : ''}</div>`;
   };
   const boxNote = () => {
@@ -1405,7 +1408,7 @@ async function viewSession() {
           <button class="fcard" id="card">
             <span class="swipe-tag no" id="tno" aria-hidden="true">À revoir</span><span class="swipe-tag yes" id="tyes" aria-hidden="true">Je sais</span>
             <span class="lab">${st.flipped ? 'Réponse' : /\?\s*$/.test(it.recto || '') ? 'Question' : 'Définis'}</span>
-            <span class="body">${st.flipped ? `<span class="verso">${esc(it.verso)}</span>${figureHtml(it.figureVerso)}` : `<span class="recto">${esc(it.recto)}</span>${figureHtml(it.figure)}`}</span>
+            <span class="body">${st.flipped ? `<span class="verso">${md(it.verso)}</span>${figureHtml(it.figureVerso)}` : `<span class="recto">${esc(it.recto)}</span>${figureHtml(it.figure)}`}</span>
             <span class="sr">${st.flipped ? '' : ' Touche pour voir la réponse.'}</span><span class="hint" aria-hidden="true">${ic('flip')}${st.flipped ? 'Glisse à droite si tu savais, à gauche sinon' : 'Touche pour retourner'}</span>
           </button>
         </div>
@@ -1503,7 +1506,7 @@ async function viewSession() {
         ${!st.vu && !st.answered ? `<label class="field"><span class="sr">Ta réponse</span><textarea id="red" rows="7" placeholder="Rédige ta réponse, ou fais-la dans ta tête, puis compare au corrigé. Rien n’est enregistré.">${esc(st.text)}</textarea></label>`
           : `${st.text.trim() ? `<details class="card red-brouillon"><summary class="small"><b>Ta réponse</b></summary><p class="small" style="white-space:pre-wrap;margin:8px 0 0">${esc(st.text)}</p></details>` : ''}
           <p class="small muted" style="margin:0">${st.answered ? 'Les points attendus :' : 'Coche les points que tu avais dans ta réponse :'}</p>
-          <div class="list">${it.attendus.map((a, i) => `<button class="choice ${st.answered ? (pts.has(i) ? 'ok' : 'miss') : ''}" data-pt="${i}" aria-pressed="${pts.has(i)}" ${st.answered ? 'disabled' : ''}><span class="mk s">${pts.has(i) ? `<svg class="ic" viewBox="0 0 24 24">${IC.check}</svg>` : ''}</span><span>${esc(a)}</span></button>`).join('')}</div>
+          <div class="list">${it.attendus.map((a, i) => `<button class="choice ${st.answered ? (pts.has(i) ? 'ok' : 'miss') : ''}" data-pt="${i}" aria-pressed="${pts.has(i)}" ${st.answered ? 'disabled' : ''}><span class="mk s">${pts.has(i) ? `<svg class="ic" viewBox="0 0 24 24">${IC.check}</svg>` : ''}</span><span>${md(a)}</span></button>`).join('')}</div>
           ${it.corrige && st.answered ? `<div class="card" style="padding:12px"><b class="small">Exemple de rédaction</b><p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(it.corrige)}</p></div>` : ''}`}`;
       foot = st.answered ? footer(true) : !st.vu
         ? `<div class="two"><button class="btn plain" id="skip">Je ne sais pas</button><button class="btn primary" id="voirRed">Voir le corrigé</button></div>`
