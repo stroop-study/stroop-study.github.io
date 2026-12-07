@@ -12,7 +12,7 @@ import * as S from './store.js';
 import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.4.3';
+const VERSION = '3.4.4';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -290,6 +290,12 @@ function nextExam(m) {
   return (m.examens || []).map((e) => ({ ...e, t: new Date(e.date).getTime() })).filter((e) => e.t >= now).sort((a, b) => a.t - b.t)[0];
 }
 const daysUntil = (t) => Math.round((t - new Date(today()).getTime()) / 86400000);
+// Compte à rebours d'une matière dans S'entraîner : « J-12 », « Demain », « Aujourd'hui ».
+function jx(m) {
+  const e = nextExam(m); if (!e) return '';
+  const n = daysUntil(e.t);
+  return `<span class="chip m c-${m.couleur}" style="flex:none" aria-label="Examen ${n === 0 ? 'aujourd’hui' : n === 1 ? 'demain' : 'dans ' + n + ' jours'}"><b>${n === 0 ? 'Aujourd’hui' : n === 1 ? 'Demain' : 'J-' + n}</b></span>`;
+}
 
 function weekStrip(jours, u = null) {
   const d = new Date(); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow);
@@ -429,7 +435,6 @@ async function viewHome() {
   else if (matieresDuJour(u) >= 3 && NB_ARC() - matieresDuJour(u) <= 3) bubble = `Déjà ${matieresDuJour(u)} matières aujourd’hui ! Plus que ${plural(NB_ARC() - matieresDuJour(u), 'matière')} pour une journée arc-en-ciel 🌈`;
   else bubble = todo ? 'Journée validée ! On s’en refait une petite ?' : 'Journée validée, et tout est à jour. Bravo !';
 
-  const exams = all.map((x) => ({ x, e: nextExam(x.m) })).filter((o) => o.e).sort((a, b) => a.e.t - b.e.t);
   const saved = loadSaved();
   const hello = new Date().getHours() >= 18 || new Date().getHours() < 5 ? 'Bonsoir' : 'Bonjour';
   const dateStr = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -450,7 +455,6 @@ async function viewHome() {
   ${best || !S.isAdmin() ?  (best ? `<button class="cta cta-m c-${best.m.couleur}" id="daily" ${todo ? '' : 'disabled'}><span><span class="t">Session du jour</span><span class="s">${todo ? `${esc(best.m.code)} · ${plural(todo, 'carte')} · environ ${Math.max(2, Math.round(todo / 2))} min` : 'Rien à revoir pour l’instant'}</span></span><span class="go">${ic('arrow')}</span></button>` : '') : `<a class="cta" href="#/profil/bibliotheque"><span><span class="t">Importer du contenu</span><span class="s">Ajoute ton premier fichier de révisions</span></span><span class="go">${ic('arrow')}</span></a>`}
   ${estSoir() && avecContenu.some((x) => x.flashTot) ? `<button class="card nuit-card" id="nuit"><span class="nuit-ic">${ic('moon')}</span><span style="flex:1;text-align:left"><b>Avant de dormir</b><span class="small muted" style="display:block">10 flashcards déjà vues, en douceur : sans chrono ni son.</span></span>${ic('next')}</button>` : ''}
   ${await carteReprendre()}
-  ${exams.length ? `<div class="row" style="flex-wrap:wrap">${exams.slice(0, 3).map((o) => `<span class="chip m c-${o.x.m.couleur}">${esc(o.x.m.code)} · ${daysUntil(o.e.t) === 0 ? 'aujourd’hui' : 'J-' + daysUntil(o.e.t)}</span>`).join('')}</div>` : ''}
   <div class="between"><h2 class="section-title">Mes matières</h2><span class="small muted">${esc(semestreLabel(u.semestre))}</span></div>
   <div class="subjects">
     ${all.filter((x) => x.m.semestre === u.semestre || !x.m.semestre).map((x) => `
@@ -498,7 +502,7 @@ async function viewMatieres() {
       <a class="card c-${x.m.couleur}" href="#/matiere/${encodeURIComponent(x.m.code)}" style="display:flex;gap:14px;align-items:center;padding:14px;text-decoration:none">
         <span class="subject" style="min-height:0;width:64px;align-items:center;justify-content:center"><span class="code">${esc(x.m.code)}</span></span>
         <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
-          <b>${esc(x.m.nom)}</b>
+          <span class="between" style="gap:8px;align-items:center"><b>${esc(x.m.nom)}</b>${jx(x.m)}</span>
           <span class="small muted">${x.contenu ? `${plural(x.total, 'élément')} · ${x.due + x.neufs} à revoir` : 'Pas encore de contenu'}</span>
           <span class="bar"><span style="width:${x.maitrise}%"></span></span>
         </span>
