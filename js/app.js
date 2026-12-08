@@ -12,7 +12,7 @@ import * as S from './store.js';
 import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.4.4';
+const VERSION = '3.5.0';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -453,14 +453,13 @@ async function viewHome() {
   ${weekStrip(u.jours, u)}
   ${saved ? `<button class="cta" id="resume"><span><span class="t">Reprendre ma session</span><span class="s">${esc(saved.code)} · ${saved.results?.length || saved.i}/${saved.ids.length} · là où tu t’étais arrêté·e</span></span><span class="go">${ic('arrow')}</span></button>` : ''}
   ${best || !S.isAdmin() ?  (best ? `<button class="cta cta-m c-${best.m.couleur}" id="daily" ${todo ? '' : 'disabled'}><span><span class="t">Session du jour</span><span class="s">${todo ? `${esc(best.m.code)} · ${plural(todo, 'carte')} · environ ${Math.max(2, Math.round(todo / 2))} min` : 'Rien à revoir pour l’instant'}</span></span><span class="go">${ic('arrow')}</span></button>` : '') : `<a class="cta" href="#/profil/bibliotheque"><span><span class="t">Importer du contenu</span><span class="s">Ajoute ton premier fichier de révisions</span></span><span class="go">${ic('arrow')}</span></a>`}
-  ${estSoir() && avecContenu.some((x) => x.flashTot) ? `<button class="card nuit-card" id="nuit"><span class="nuit-ic">${ic('moon')}</span><span style="flex:1;text-align:left"><b>Avant de dormir</b><span class="small muted" style="display:block">10 flashcards déjà vues, en douceur : sans chrono ni son.</span></span>${ic('next')}</button>` : ''}
   ${await carteReprendre()}
   <div class="between"><h2 class="section-title">Mes matières</h2><span class="small muted">${esc(semestreLabel(u.semestre))}</span></div>
   <div class="subjects">
     ${all.filter((x) => x.m.semestre === u.semestre || !x.m.semestre).map((x) => `
       <a class="subject c-${x.m.couleur}" href="#/matiere/${encodeURIComponent(x.m.code)}">
         <span class="code">${esc(x.m.code)}</span>
-        <span class="p">${x.contenu ? pct(x.maitrise) : 'à importer'}</span>
+        <span class="p">${x.contenu ? pct(x.maitrise) : S.isAdmin() ? 'à importer' : 'bientôt disponible'}</span>
         <span class="bar"><span style="width:${x.maitrise}%"></span></span>
       </a>`).join('')}
   </div>`;
@@ -483,7 +482,6 @@ async function viewHome() {
     try { localStorage.setItem('stroop-jour-dernier', JSON.stringify({ ...derniers, [best.m.code]: Date.now() })); } catch {}
     startSession({ code: best.m.code, kind: 'jour' });
   });
-  document.getElementById('nuit')?.addEventListener('click', () => nuitSheet(avecContenu.filter((x) => x.flashTot)));
   bindInstallBanner();
   if (N.proposer(u)) setTimeout(() => { if (location.hash === '' || location.hash === '#/') inviteNotif(); }, 900);
 }
@@ -1314,6 +1312,7 @@ async function viewSession() {
   if (fmt === 'tri') st.triPerm = shuffle(it.items.map((_, i) => i));
 
   const isChoice = fmt === 'qcu' || fmt === 'qcm';
+  const demi = m.bareme === 'demi';
   const grade = () => {
     if (isChoice) return sameSet([...st.picked], it.bonnes);
     if (fmt === 'ordre') return st.order.every((v, i) => v === i);
@@ -1342,7 +1341,12 @@ async function viewSession() {
     session.results.push({ id: it.id, correct, before: pBefore.box || 0, after: ns.box, practice: ns.practice, ...extra });
     session.combo = correct ? (session.combo || 0) + 1 : 0;
     if (session.kind !== 'nuit' && (session.combo === 3 || session.combo === 5 || (session.combo >= 10 && session.combo % 5 === 0))) setTimeout(() => stroopSerie(session.combo), 450);
-    if (m.negatif && isChoice) session.score += correct ? 1 : extra.skip || extra.timeout ? 0 : -1;
+    if (demi && fmt === 'qcm') {
+      // Barème du partiel (DIF1) : 1 point si tout est juste, ½ si une partie des bonnes sans aucune fausse, 0 sinon.
+      const p = [...st.picked], bons = p.filter((i) => it.bonnes.includes(i)).length;
+      st.pts = extra.skip || p.length > bons ? 0 : bons === it.bonnes.length ? 1 : bons > 0 ? 0.5 : 0;
+      session.score += st.pts; session.bareme = 'demi';
+    } else if (m.negatif && isChoice) session.score += correct ? 1 : extra.skip || extra.timeout ? 0 : -1;
     else if (correct) session.score += 1;
     saveSession();
   };
@@ -1385,9 +1389,10 @@ async function viewSession() {
   const feedback = (extraHtml = '') => {
     if (!st.answered) return '';
     const title = st.timeout ? (st.autoValid ? (st.correct ? 'Temps écoulé, mais ta réponse était juste !' : 'Temps écoulé : ta réponse a été validée telle quelle.') : 'Temps écoulé !') : st.skip ? 'Pas de souci, on la reverra.' : st.requalifie ? 'C’est noté : réponse comptée juste.' : st.correct ? 'Bien joué !' : 'Pas tout à fait.';
-    return `<div class="feedback ${st.correct ? 'ok' : 'ko'}" role="status"><b>${title}</b>${extraHtml}${md(it.explication || '')}${figureHtml(it.figureCorrection)}${boxNote()}
-      ${!st.correct ? ficheLink() : ''}</div>`;
+    return `<div class="feedback ${st.correct ? 'ok' : 'ko'}" role="status"><b>${title}</b>${baremeNote()}<div class="fb-expl">${extraHtml}${md(it.explication || '')}${figureHtml(it.figureCorrection)}${boxNote()}
+      ${!st.correct ? ficheLink() : ''}</div></div>`;
   };
+  const baremeNote = () => (demi && fmt === 'qcm' && st.pts != null ? `<span class="fb-pts">Barème du partiel : ${st.pts === 0.5 ? '½ point' : st.pts + ' point'}</span>` : '');
   const boxNote = () => {
     const ns = st.ns; if (!ns) return '';
     let t;
@@ -1442,7 +1447,7 @@ async function viewSession() {
     if (isChoice) {
       const multi = fmt === 'qcm';
       const good = new Set(it.bonnes);
-      body = `<div class="qkind ${multi ? 'multi' : 'single'}">${multi ? '<span class="qk-ic">☑︎</span><span><b>QCM</b> · plusieurs réponses possibles, coche toutes les bonnes</span>' : `<span class="qk-ic">◉</span><span><b>QCU</b> · ${it.lettres ? 'format partiel, une seule bonne réponse sur 5' : 'une seule bonne réponse'}</span>`}${m.negatif ? '<span class="neg">points négatifs</span>' : ''}</div>
+      body = `<div class="qkind ${multi ? 'multi' : 'single'}">${multi ? '<span class="qk-ic">☑︎</span><span><b>QCM</b> · plusieurs réponses possibles, coche toutes les bonnes</span>' : `<span class="qk-ic">◉</span><span><b>QCU</b> · ${it.lettres ? 'format partiel, une seule bonne réponse sur 5' : 'une seule bonne réponse'}</span>`}${m.negatif ? '<span class="neg">points négatifs</span>' : ''}${demi && multi ? '<span class="neg">barème du partiel : 1, ½ ou 0</span>' : ''}</div>
         <h2 class="qt">${qText}</h2>
         ${session.reflechir && !st.answered && !st.vu ? `<div class="reflechir">${stroopImg('etude', 'mini pense')}<b>Prends le temps de formuler ta réponse</b><span class="small">Dans ta tête ou à voix haute : la définition, le mécanisme, l’auteur·rice, un exemple… Puis compare avec les propositions.</span><button class="btn soft" id="voir">Voir les propositions</button></div>` : `<div class="list">${st.perm.map((i) => {
           const on = st.picked.has(i); let cls = '', lab = '', sr = '';
@@ -1704,6 +1709,7 @@ function viewRecap() {
     ${r.m0 !== undefined ? `<div class="chip m">Maîtrise ${esc(r.code)} : ${pct(r.m0)} → ${pct(r.m1)}${gain > 0 ? ` (+${gain})` : ''}</div>` : ''}
     ${practice ? `<p class="muted small" style="margin:0">${plural(practice, 'carte révisée', 'cartes révisées')} en avance : ${practice > 1 ? 'c’était de l’entraînement, leurs boîtes ne bougent pas' : 'c’était de l’entraînement, sa boîte ne bouge pas'}.</p>` : ''}
     ${r.matiere.negatif ? `<div class="chip m">Score avec points négatifs : ${r.score}</div>` : ''}
+    ${r.bareme === 'demi' ? `<div class="chip m">Score au barème du partiel : ${String(r.score).replace('.', ',')}</div>` : ''}
     ${down ? `<p class="muted small" style="margin:0">${plural(down, 'question')} ${down > 1 ? 'sont redescendues' : 'est redescendue'} en boîte 1 : ${down > 1 ? 'elles reviendront' : 'elle reviendra'} vite.</p>` : ''}
     <div class="actions" style="width:100%">
       ${errs.length ? `<button class="btn soft block" id="again">${ic('redo')}Revoir mes ${plural(errs.length, 'erreur')}</button>` : ''}

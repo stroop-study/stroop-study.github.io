@@ -44,7 +44,7 @@ h1,h2,h3,.title{font-family:'Outfit',system-ui,sans-serif;font-weight:600;margin
 button{font:inherit;color:inherit;cursor:pointer}
 a{color:inherit}
 input,textarea,select{font:inherit;color:var(--ink)}
-:focus-visible{outline:3px solid var(--m-acc,#FF9A52);outline-offset:2px}
+:focus-visible{outline:3px solid var(--m-acc,var(--ink));outline-offset:2px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 
 #halos{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
@@ -216,7 +216,12 @@ input,textarea,select{font:inherit;color:var(--ink)}
 .feedback{border-radius:18px;padding:12px 14px;font-weight:700;font-size:15px}
 .feedback.ok{background:var(--goodBg);color:var(--good)}
 .feedback.ko{background:var(--badBg);color:var(--bad)}
-.feedback b{display:block;font-family:'Outfit',sans-serif;font-size:17px;margin-bottom:2px}
+.feedback > b:first-child{display:block;font-family:'Outfit',sans-serif;font-size:17px;margin-bottom:2px}
+.fb-expl{color:var(--ink);font-weight:400;line-height:1.5;margin-top:4px}
+.fb-expl b{font-weight:700}
+.fb-expl .flag-btn{margin-top:6px}
+.fb-pts{display:inline-block;margin:4px 0 2px;font-weight:800}
+input[type=checkbox]{accent-color:var(--m-acc,var(--ink))}
 .flag-btn{background:none;border:none;color:var(--muted);font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0}
 
 /* ===== Récap ===== */
@@ -258,7 +263,7 @@ button.ring{cursor:pointer;padding:0}
 .pill[aria-pressed="true"]{border-color:var(--m-acc);background:var(--m-bg);color:var(--m-ink)}
 .pill .muted{font-weight:700;margin-left:2px}
 .switch{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:18px;padding:12px 14px}
-.switch input{width:22px;height:22px;margin-top:2px;accent-color:var(--m-acc,#FF9A52);flex-shrink:0}
+.switch input{width:22px;height:22px;margin-top:2px;accent-color:var(--m-acc,var(--ink));flex-shrink:0}
 .qkind{display:flex;align-items:center;gap:10px;border-radius:14px;padding:9px 12px;font-size:14px;font-weight:700;flex-wrap:wrap}
 .qkind .qk-ic{font-size:18px;line-height:1}
 .qkind.single{background:var(--noBg);color:var(--no)}
@@ -405,6 +410,7 @@ details.notions .nnom{flex:1;font-size:14.5px}
 .titem .tfix{font-weight:800;color:var(--koS)}
 .feedback.ok{border-left:0;box-shadow:inset 0 0 0 2px var(--okS)}
 .feedback.ko{border-left:0;box-shadow:inset 0 0 0 2px var(--koS)}
+.feedback.ok,.feedback.ko{background:var(--card)}
 .sheet{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .sheet-back{overscroll-behavior:contain;touch-action:pan-y}
 
@@ -464,7 +470,7 @@ body::before{content:'';position:fixed;top:0;left:0;right:0;height:env(safe-area
 .glo-l{font-weight:900;font-size:13px;color:var(--muted);letter-spacing:.08em;padding:6px 4px 0;scroll-margin-top:16px}
 .az{display:flex;flex-wrap:wrap;gap:4px}
 .az a{min-width:30px;height:30px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;background:var(--card);color:var(--ink);font-weight:800;font-size:13px;text-decoration:none}
-mark{background:var(--m-bg,#FFE9A8);color:inherit;border-radius:4px;padding:0 2px}
+mark{background:var(--m-bg,var(--line));color:inherit;border-radius:4px;padding:0 2px}
 .btn.sm{min-height:38px;padding:0 14px;font-size:14px}
 .reflechir{display:flex;flex-direction:column;gap:8px;background:var(--m-bg,var(--card));color:var(--m-ink,var(--ink));border-radius:18px;padding:14px 16px}
 .reflechir .btn{align-self:flex-start}

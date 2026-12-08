@@ -419,11 +419,11 @@ export async function importContenu(data, nomFichier = '', { forcer = false } = 
     const m = data.matiere;
     const list = [...state.user.matieres, {
       code, nom: m.nom || code, couleur: COULEURS.includes(m.couleur) ? m.couleur : 'orange',
-      semestre: m.semestre || state.user.semestre, ordre: state.user.matieres.length, examens: [], modalites: m.modalites || [], negatif: false
+      semestre: m.semestre || state.user.semestre, ordre: state.user.matieres.length, examens: [], modalites: m.modalites || [], negatif: false, bareme: m.bareme || null
     }];
     await saveUser({ matieres: list });
-  } else if (data.matiere.modalites?.length) {
-    await saveMatiere(code, { modalites: data.matiere.modalites });
+  } else if (data.matiere.modalites?.length || 'bareme' in data.matiere) {
+    await saveMatiere(code, { ...(data.matiere.modalites?.length ? { modalites: data.matiere.modalites } : {}), bareme: data.matiere.bareme || null });
   }
   return info;
 }
