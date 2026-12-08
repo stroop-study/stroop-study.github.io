@@ -12,7 +12,7 @@ import * as S from './store.js';
 import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.5.0';
+const VERSION = '3.5.1';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -905,7 +905,7 @@ function unlockScroll() {
   Object.assign(document.body.style, { position: '', top: '', left: '', right: '', width: '' });
   window.scrollTo(0, lockedY); lockedY = null;
 }
-function openSheet(html, cls = '') {
+function openSheet(html, cls = '', onClose = null) {
   const back = document.createElement('div');
   back.className = 'sheet-back';
   back.innerHTML = `<div class="sheet ${cls}" role="dialog" aria-modal="true">${html}</div>`;
@@ -921,7 +921,7 @@ function openSheet(html, cls = '') {
   };
   if (vv) { vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); }
   back.addEventListener('focusin', () => setTimeout(fit, 300));
-  const close = () => { back.remove(); unlockScroll(); if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); } };
+  const close = () => { back.remove(); unlockScroll(); if (vv) { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); } if (onClose) { const f = onClose; onClose = null; f(); } };
   back.onclick = (e) => { if (e.target === back) close(); };
   document.body.appendChild(back);
   back.querySelectorAll('[data-close]').forEach((b) => b.onclick = close);
@@ -1583,7 +1583,18 @@ async function viewSession() {
       if (session.kind === 'rafale' && session.results.length) return finish();
       modeNuit(false); session = null; go('#/');
     };
-    document.getElementById('flag').onclick = () => flagSheet(session.code, it);
+    document.getElementById('flag').onclick = () => {
+      // Le chrono s'arrête le temps d'écrire le signalement.
+      const dejaEnPause = !!session.pausedAt;
+      if (!dejaEnPause) session.pausedAt = Date.now();
+      flagSheet(session.code, it, () => {
+        if (dejaEnPause || !session?.pausedAt) return;
+        const d = Date.now() - session.pausedAt; session.pausedAt = null;
+        if (st.deadline) st.deadline += d;
+        st.shownAt += d;
+        if (session.endsAt) session.endsAt += d;
+      });
+    };
     document.getElementById('pause').onclick = () => {
       session.pausedAt = Date.now(); son('pause');
       const ov = document.createElement('div');
@@ -1673,14 +1684,14 @@ function bindSwipe(card, onSwipe) {
   card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
 }
 
-function flagSheet(code, it) {
+function flagSheet(code, it, onClose = null) {
   const label = itemLabel(it);
   const sh = openSheet(`
     <div class="between"><h2>Signaler</h2><button class="icon-btn" data-close aria-label="Fermer">${ic('close')}</button></div>
     <p class="muted small" style="margin:0">${esc(label)}</p>
     <label class="field">Qu’est-ce qui ne va pas ?<textarea id="note" rows="3" placeholder="ex. réponse fausse, question pas claire, manque de contexte…"></textarea></label>
     <button class="btn primary block" id="send">Signaler</button>
-    <p class="muted small" style="margin:0">Retrouve tes signalements dans Profil, pour les transmettre à Claude.</p>`);
+    <p class="muted small" style="margin:0">Retrouve tes signalements dans Profil, pour les transmettre à Claude.</p>`, '', onClose);
   sh.back.querySelector('#send').onclick = async () => { await S.flagItem(code, it.id, sh.back.querySelector('#note').value.trim()); sh.close(); toast('Merci, c’est noté !'); };
   sh.back.querySelector('#note').focus();
 }
