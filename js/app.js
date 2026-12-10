@@ -9,10 +9,10 @@ import {
   sendEmailVerification, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, deconnexionComplete
 } from './firebase.js';
 import * as S from './store.js';
-import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
+import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, planSession, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.5.1';
+const VERSION = '3.6.0';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -1224,23 +1224,19 @@ async function startSession({ code, chapitres = null, notions = null, kind = 'no
   if (chapitres && chapitres.length) items = items.filter((it) => chapitres.includes(it.chapitre));
   if (notions) items = items.filter((it) => !notions[it.chapitre] || notions[it.chapitre].includes(it.notion));
   let vix = null;
+  // 3.6.0 : mélange révisions / nouvelles selon la date d'examen, nouvelles dans l'ordre du cours
+  const ex = nextExam(S.getMatiere(code) || {});
+  const plan = { jx: ex ? daysUntil(ex.t) : null, ordre: Object.fromEntries(contenu.chapitres.map((c) => [c.id, c.ordre ?? 99])) };
   if (kind === 'notion') ({ items, vix } = planNotion(items.filter((it) => ids.includes(it.id))));
   else if (kind === 'nuit') items = planNuit(items, prog);
   else if (ids) items = shuffle(items.filter((it) => ids.includes(it.id)));
-  else if (kind === 'jour') {
-    // Session du jour : des cartes à revoir ET des nouvelles. Jusqu’à 8 à revoir, le reste en nouvelles ;
-    // s’il manque l’un ou l’autre, on complète avec ce qui reste.
-    const dispo = items.filter((it) => it.type !== 'flashcard' && isDue(prog[it.id]));
-    const revoir = prioritize(dispo.filter((it) => prog[it.id]?.box), prog), neuves = prioritize(dispo.filter((it) => !prog[it.id]?.box), prog);
-    const a = revoir.slice(0, Math.max(8, 12 - neuves.length)), b = neuves.slice(0, 12 - a.length);
-    items = [...a, ...b, ...revoir.slice(a.length)].slice(0, 12);
-  }
+  else if (kind === 'jour') items = planSession(items.filter((it) => it.type !== 'flashcard'), prog, 12, { ...plan, completer: false });
   else if (kind === 'flash') items = prioritize(filtrerOuvertes(items.filter((it) => it.type === 'flashcard'), prog, cfg.toutOuvrir, items), prog).slice(0, 20);
   else if (kind === 'erreurs') items = shuffle(items.filter((it) => prog[it.id]?.err && it.type !== 'flashcard'));
   else {
     items = filtrerOuvertes(items.filter((it) => matchCfg(it, cfg)), prog, cfg.toutOuvrir || ouvrir, items);
     if (kind === 'rafale') items = prioritize(items, prog);
-    else items = prioritize(items, prog).slice(0, cfg.n === 'tout' ? items.length : cfg.n);
+    else items = cfg.n === 'tout' ? prioritize(items, prog) : planSession(items, prog, cfg.n, plan);
   }
   if (!items.length) return toast('Rien à réviser avec ces réglages');
   clearSaved();

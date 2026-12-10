@@ -165,6 +165,60 @@ export function prioritize(items, prog, now = Date.now()) {
     .map((x) => x.it);
 }
 
+/**
+ * Plan d'une session (3.6.0) : un mélange de questions à revoir et de nouvelles, pour ne jamais bloquer la découverte.
+ * - Part des nouvelles : 40 % tant qu'il reste des notions jamais vues et que l'examen est à plus de 7 jours,
+ *   20 % dans la dernière semaine, 10 % les 2 derniers jours ; 25 % quand toutes les notions ont été vues.
+ *   S'il n'y a pas assez de questions à revoir, les nouvelles complètent (et inversement).
+ * - Questions à revoir : d'abord les erreurs, puis les boîtes basses, puis les plus en retard.
+ * - Nouvelles : d'abord une question de chaque notion jamais vue (le socle avant le reste), en commençant par les
+ *   chapitres déjà entamés (les « trous » d'un chapitre appris) puis dans l'ordre du cours ; ensuite les autres.
+ * - Les nouvelles sont réparties dans la session, pas toutes à la fin.
+ */
+export function partNouvelles(jx, notionsNeuves) {
+  if (jx != null && jx <= 2) return 0.1;
+  if (jx != null && jx <= 7) return 0.2;
+  return notionsNeuves ? 0.4 : 0.25;
+}
+export function planSession(items, prog, n, { jx = null, ordre = {}, now = Date.now(), completer = true } = {}) {
+  const rnd = () => Math.random() * 0.01;
+  const revoir = items.filter((it) => canClimb(prog[it.id], now))
+    .map((it) => { const p = prog[it.id]; return { it, s: (p.err ? 0 : p.box) * 100 - Math.min(99, (startOfDay(now) - dueDate(p)) / DAY) + rnd() }; })
+    .sort((a, b) => a.s - b.s).map((x) => x.it);
+  const neuves = items.filter((it) => !prog[it.id]?.box);
+  // Chapitres entamés et notions déjà vues (sur toutes les questions données, flashcards comprises)
+  const vusChap = {}, notionVue = new Set();
+  for (const it of items) if (prog[it.id]?.box) { vusChap[it.chapitre] = (vusChap[it.chapitre] || 0) + 1; notionVue.add(`${it.chapitre}|${it.notion || it.id}`); }
+  // Mélange avant de choisir « la première » question de chaque notion, pour varier d'un jour à l'autre
+  const dejaPris = new Set();
+  const rang = shuffle(neuves).map((it) => {
+    const key = `${it.chapitre}|${it.notion || it.id}`;
+    const premiere = !notionVue.has(key) && !dejaPris.has(key);
+    if (premiere) dejaPris.add(key);
+    const tri = (premiere ? 0 : 10) + ((it.prio || 1) - 1) * 3 + (vusChap[it.chapitre] ? 0 : 1);
+    return { it, s: tri * 1000 + (ordre[it.chapitre] ?? 99) + Math.random() };
+  });
+  const nouvelles = rang.sort((a, b) => a.s - b.s).map((x) => x.it);
+  const notionsNeuves = dejaPris.size > 0;
+  const kNew = Math.min(nouvelles.length, Math.max(Math.round(n * partNouvelles(jx, notionsNeuves)), n - revoir.length));
+  const kRev = Math.min(revoir.length, n - kNew);
+  const A = revoir.slice(0, kRev), B = nouvelles.slice(0, kNew);
+  // Répartir les nouvelles régulièrement parmi les révisions
+  const out = [];
+  let ia = 0, ib = 0;
+  const total = A.length + B.length;
+  for (let k = 0; k < total; k++) {
+    const voulu = Math.round(((k + 1) * B.length) / total);
+    if (ib < voulu && ib < B.length) out.push(B[ib++]); else if (ia < A.length) out.push(A[ia++]); else out.push(B[ib++]);
+  }
+  // Si la session n'est pas pleine : entraînement sur ce qui reste (les moins sûrs d'abord)
+  if (completer && out.length < n) {
+    const pris = new Set(out.map((it) => it.id));
+    out.push(...prioritize(items.filter((it) => !pris.has(it.id)), prog, now).slice(0, n - out.length));
+  }
+  return out;
+}
+
 export function shuffle(arr) {
   const a = arr.slice();
   for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
