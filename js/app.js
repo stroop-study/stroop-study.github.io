@@ -12,7 +12,7 @@ import * as S from './store.js';
 import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, planSession, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.6.0';
+const VERSION = '3.6.1';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -580,7 +580,7 @@ async function viewMatiere(code) {
   const render = () => {
     if (!st.depuis) garderSel(code, st.sel);
     const cfg = getCfg(code);
-    const dansSel = (it) => (!st.sel.size || st.sel.has(it.chapitre)) && (!st.notions[it.chapitre] || st.notions[it.chapitre].has(it.notion)); // rien de coché = toute la matière
+    const dansSel = (it) => (!st.sel.size || (st.sel.has(it.chapitre) && (!it.lies || it.lies.every((l) => st.sel.has(l))))) && (!st.notions[it.chapitre] || st.notions[it.chapitre].has(it.notion)); // rien de coché = toute la matière
     const nbNotions = Object.values(st.notions).reduce((a, n) => a + n.size, 0);
     const portee = st.depuis ? plural(nbNotions, 'notion') : !st.sel.size || (st.sel.size === chaps.length && !nbNotions) ? 'Toute la matière' : nbNotions ? `${plural(st.sel.size, 'chapitre')}, notions choisies` : plural(st.sel.size, 'chapitre');
     const selItems = filtrerOuvertes(x.items.filter((it) => dansSel(it) && matchCfg(it, cfg)), x.prog, cfg.toutOuvrir || !!st.depuis, x.items);
@@ -930,7 +930,7 @@ function openSheet(html, cls = '', onClose = null) {
 
 function cfgSheet(m, x, st, onDone) {
   const cfg = getCfg(m.code);
-  const pool = x.items.filter((it) => st.sel.size === 0 || st.sel.has(it.chapitre));
+  const pool = x.items.filter((it) => st.sel.size === 0 || (st.sel.has(it.chapitre) && (!it.lies || it.lies.every((l) => st.sel.has(l)))));
   const draw = () => {
     const counts = Object.fromEntries(TYPE_KEYS.map((k) => [k, pool.filter((it) => it.type === k && (cfg.niveau === 'tous' || (it.niveau || 1) === Number(cfg.niveau))).length]));
     const total = filtrerOuvertes(pool.filter((it) => matchCfg(it, cfg)), x.prog, cfg.toutOuvrir, x.items).length;
@@ -1221,7 +1221,8 @@ async function startSession({ code, chapitres = null, notions = null, kind = 'no
   const prog = await S.getProgres(code);
   const cfg = kind === 'jour' ? { types: TYPE_KEYS, n: 12, niveau: 'tous', chrono: getCfg(code).chrono } : getCfg(code);
   let items = S.flatItems(contenu);
-  if (chapitres && chapitres.length) items = items.filter((it) => chapitres.includes(it.chapitre));
+  // 3.6.1 : une question liée à d'autres chapitres (« lies ») ne sort que si ces chapitres sont aussi cochés
+  if (chapitres && chapitres.length) items = items.filter((it) => chapitres.includes(it.chapitre) && (!it.lies || it.lies.every((l) => chapitres.includes(l))));
   if (notions) items = items.filter((it) => !notions[it.chapitre] || notions[it.chapitre].includes(it.notion));
   let vix = null;
   // 3.6.0 : mélange révisions / nouvelles selon la date d'examen, nouvelles dans l'ordre du cours

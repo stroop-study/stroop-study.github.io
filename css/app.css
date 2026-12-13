@@ -299,8 +299,8 @@ button.ring{cursor:pointer;padding:0}
 .titem .ttxt{font-weight:700;font-size:14px}
 .titem.ok{border-color:var(--good)}
 .titem.ko{border-color:var(--bad)}
-.tseg{background:var(--ghost)}
-.tseg button{font-size:13px;min-height:36px;padding:0 6px}
+.tseg{background:var(--ghost);display:flex;flex-wrap:wrap;border-radius:16px}
+.tseg button{font-size:13px;min-height:36px;padding:6px 10px;flex:1 1 auto;white-space:normal;line-height:1.2;border-radius:12px;overflow-wrap:anywhere}
 .fiche-sec{border-radius:18px;padding:12px 14px;background:var(--card)}
 .fiche-sec.hl{background:var(--m-bg);outline:2px solid var(--m-acc)}
 .fiche-sec h3{font-family:'Outfit',sans-serif;font-size:17px;margin:0 0 6px;color:var(--m-ink)}
