@@ -12,7 +12,7 @@ import * as S from './store.js';
 import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, planSession, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.6.2';
+const VERSION = '3.6.3';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -622,7 +622,6 @@ async function viewMatiere(code) {
               <span class="info"><span class="between"><span class="name">${esc(c.titre)}</span><span class="small muted">${pct(mm)}</span></span>
               <span class="bar duo"><span class="seen" style="width:${Math.round((vus / ids.length) * 100)}%"></span><span style="width:${mm}%"></span></span>${etape ? `<span class="small muted etape">${esc(etape)}</span>` : ''}</span>
             </button>
-            ${notionsDe(c).length > 1 ? `<button class="icon-btn deplier" data-deplier="${esc(c.id)}" aria-expanded="${st.ouverts.has(c.id)}" aria-label="Choisir les notions : ${esc(c.titre)}">${ic('down')}</button>` : ''}
             ${c.cours?.length || c.fiche?.length ? `<button class="icon-btn fiche-btn" data-fiche="${esc(c.id)}" aria-label="${c.cours?.length ? 'Notions à réviser' : 'Fiche de cours'} : ${esc(c.titre)}">${ic('book')}</button>` : ''}
           </div>
           ${st.ouverts.has(c.id) ? `<div class="nsel${sousCM(c) ? ' sous' : ''}">${notionsDe(c).map((n) => `<button class="ncheck" data-nchap="${esc(c.id)}" data-nnom="${esc(n)}" aria-pressed="${st.sel.has(c.id) && (!st.notions[c.id] || st.notions[c.id].has(n))}"><span class="box" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">${IC.check}</svg></span><span class="nom">${esc(n)}</span>${pdot(c.id, n)}</button>`).join('')}</div>` : ''}`;

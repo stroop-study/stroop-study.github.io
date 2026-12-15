@@ -249,9 +249,10 @@ input[type=checkbox]{accent-color:var(--m-acc,var(--ink))}
 .feedback a{color:inherit;font-weight:800}
 
 /* ===== v2 : réglages, fiches, nouveaux types ===== */
-.chaprow{display:flex;align-items:stretch;gap:8px}
+.chaprow{display:flex;align-items:stretch;gap:6px}
 .chaprow .chap{flex:1;min-width:0}
-.fiche-btn{height:auto;border-radius:18px;width:48px;color:var(--m-ink)}
+.fiche-btn{height:auto;border-radius:14px;width:34px;color:var(--m-ink)}
+.fiche-btn .ic{width:18px;height:18px}
 .bar.duo{position:relative}
 .bar.duo>span{position:absolute;left:0;top:0;bottom:0}
 .bar.duo>span.seen{background:var(--m-bg);filter:saturate(1.4) brightness(.97)}
@@ -694,3 +695,4 @@ details.rchap[open]>summary .ic{transform:rotate(180deg)}
 /* 3.6.2 : TD en retrait sous leur CM */
 .chaprow.sous,.nsel.sous,.rchap.sous{margin-left:22px;position:relative}
 .chaprow.sous::before,.rchap.sous::before{content:'';position:absolute;left:-13px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--m-acc);opacity:.55}
+.chap .info .between>.small{white-space:nowrap;flex-shrink:0}
