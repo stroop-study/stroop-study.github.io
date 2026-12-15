@@ -703,3 +703,6 @@ details.rchap[open]>summary .ic{transform:rotate(180deg)}
 .chaprow.sous .chap .name{font-size:13px;font-weight:700}
 .chaprow.sous .chap .box{width:20px;height:20px;border-radius:7px}
 .chaprow.sous .fiche-btn{border-radius:12px}
+/* 3.6.5 : saisie longue — animations en pause, champ isolé du reste de la page */
+body.saisie *,body.saisie *::before,body.saisie *::after{animation-play-state:paused!important;transition:none!important}
+.field textarea{contain:layout paint;resize:none;overflow-y:auto}
