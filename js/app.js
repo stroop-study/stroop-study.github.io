@@ -12,7 +12,7 @@ import * as S from './store.js';
 import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, planSession, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.6.1';
+const VERSION = '3.6.2';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -543,6 +543,8 @@ function cfgSummary(cfg) {
 }
 
 const PARTIES = { CM: 'Cours magistraux', TD: 'Travaux dirigés', METHODE: 'Méthode' };
+// Un TD rangé sous son CM (partie commune) s’affiche en retrait.
+const sousCM = (c) => /^TD/.test(c.titre || '') && c.partie !== 'TD';
 
 async function viewMatiere(code) {
   tabbar('#/matieres');
@@ -614,7 +616,7 @@ async function viewMatiere(code) {
           const ids = c.elements.map((e) => e.id); const mm = mastery(c.elements, x.prog); const vus = seenCount(ids, x.prog);
           const nv = niveauxChapitre(c.elements, x.prog), p100 = (v) => Math.round(v * 100);
           const etape = !c.elements.some((e) => e.prio) ? '' : cfg.toutOuvrir ? 'Tout débloqué' : nv.max === 1 && nv.aAppro ? `Socle acquis à ${p100(nv.socle)} % · la suite à 75 %` : nv.max === 2 && nv.aDetail ? `Approfondissements acquis à ${p100(nv.appro)} % · les détails à 75 %` : nv.max === 1 ? `Socle acquis à ${p100(nv.socle)} %` : 'Tout débloqué';
-          return `${partHead}<div class="chaprow">
+          return `${partHead}<div class="chaprow${sousCM(c) ? ' sous' : ''}">
             <button class="chap" data-chap="${esc(c.id)}" aria-pressed="${st.sel.has(c.id) ? (st.notions[c.id] ? 'mixed' : 'true') : 'false'}">
               <span class="box${st.notions[c.id] ? ' partiel' : ''}" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">${IC.check}</svg></span>
               <span class="info"><span class="between"><span class="name">${esc(c.titre)}</span><span class="small muted">${pct(mm)}</span></span>
@@ -623,7 +625,7 @@ async function viewMatiere(code) {
             ${notionsDe(c).length > 1 ? `<button class="icon-btn deplier" data-deplier="${esc(c.id)}" aria-expanded="${st.ouverts.has(c.id)}" aria-label="Choisir les notions : ${esc(c.titre)}">${ic('down')}</button>` : ''}
             ${c.cours?.length || c.fiche?.length ? `<button class="icon-btn fiche-btn" data-fiche="${esc(c.id)}" aria-label="${c.cours?.length ? 'Notions à réviser' : 'Fiche de cours'} : ${esc(c.titre)}">${ic('book')}</button>` : ''}
           </div>
-          ${st.ouverts.has(c.id) ? `<div class="nsel">${notionsDe(c).map((n) => `<button class="ncheck" data-nchap="${esc(c.id)}" data-nnom="${esc(n)}" aria-pressed="${st.sel.has(c.id) && (!st.notions[c.id] || st.notions[c.id].has(n))}"><span class="box" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">${IC.check}</svg></span><span class="nom">${esc(n)}</span>${pdot(c.id, n)}</button>`).join('')}</div>` : ''}`;
+          ${st.ouverts.has(c.id) ? `<div class="nsel${sousCM(c) ? ' sous' : ''}">${notionsDe(c).map((n) => `<button class="ncheck" data-nchap="${esc(c.id)}" data-nnom="${esc(n)}" aria-pressed="${st.sel.has(c.id) && (!st.notions[c.id] || st.notions[c.id].has(n))}"><span class="box" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">${IC.check}</svg></span><span class="nom">${esc(n)}</span>${pdot(c.id, n)}</button>`).join('')}</div>` : ''}`;
         }).join('')}
       </div>
       <button class="card cfg-card" id="cfg"><span><b>Réglages de session</b><span class="small muted" style="display:block">${esc(cfgSummary(cfg))}</span></span><span class="flag-btn" style="color:var(--m-ink);font-weight:800">Modifier</span></button>
@@ -736,7 +738,7 @@ async function viewRevMatiere(code, ouvrir) {
       <div class="list" style="gap:10px">${chaps.map((c, ci) => {
         const ns = notionsFiche(c), nf = ns.filter((n) => rev[S.cleNotion(c.id, n)]);
         const partHead = c.partie && c.partie !== chaps[ci - 1]?.partie ? `<div class="partie-head"><span>${esc(PARTIES[c.partie] || c.partie)}</span></div>` : '';
-        return `${partHead}<details class="rchap" data-rc="${esc(c.id)}" ${ouverts.has(c.id) ? 'open' : ''}>
+        return `${partHead}<details class="rchap${sousCM(c) ? ' sous' : ''}" data-rc="${esc(c.id)}" ${ouverts.has(c.id) ? 'open' : ''}>
           <summary><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><b>${esc(c.titre)}</b><span class="small muted">${plural(c.cours.length, 'page')} · ${nf.length} / ${ns.length} notions révisées</span></span>
             <span class="dots" aria-hidden="true">${ns.map((n) => `<span class="pdot ${cls(c.id, n)}"></span>`).join('')}</span>${ic('down')}</summary>
           <div class="corps">${c.cours.map((p, pi) => `<div class="rpage"><a href="#/fiche/${enc(code)}/${enc(c.id)}/${pi}"><span>${esc(p.titre)}</span><span class="lire">Lire</span></a>
