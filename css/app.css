@@ -696,3 +696,10 @@ details.rchap[open]>summary .ic{transform:rotate(180deg)}
 .chaprow.sous,.nsel.sous,.rchap.sous{margin-left:22px;position:relative}
 .chaprow.sous::before,.rchap.sous::before{content:'';position:absolute;left:-13px;top:8px;bottom:8px;width:3px;border-radius:3px;background:var(--m-acc);opacity:.55}
 .chap .info .between>.small{white-space:nowrap;flex-shrink:0}
+/* 3.6.4 : TD sous leur CM = carte plus petite + pastille TDn */
+.td-pill{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.04em;line-height:1.5;padding:1px 7px;border-radius:99px;background:var(--m-acc);color:#fff;margin-right:6px;vertical-align:1px;white-space:nowrap}
+[data-theme="sombre"] .td-pill{color:#0E1222}
+.chaprow.sous .chap{min-height:44px;padding:6px 12px;border-radius:14px}
+.chaprow.sous .chap .name{font-size:13px;font-weight:700}
+.chaprow.sous .chap .box{width:20px;height:20px;border-radius:7px}
+.chaprow.sous .fiche-btn{border-radius:12px}

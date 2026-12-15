@@ -12,7 +12,7 @@ import * as S from './store.js';
 import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, planSession, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.6.3';
+const VERSION = '3.6.4';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -545,6 +545,8 @@ function cfgSummary(cfg) {
 const PARTIES = { CM: 'Cours magistraux', TD: 'Travaux dirigés', METHODE: 'Méthode' };
 // Un TD rangé sous son CM (partie commune) s’affiche en retrait.
 const sousCM = (c) => /^TD/.test(c.titre || '') && c.partie !== 'TD';
+// Titre affiché : pour un TD sous son CM, « TD3 » devient une pastille.
+const nomChap = (c) => { if (!sousCM(c)) return esc(c.titre); const [n, ...r] = c.titre.split(' · '); return `<span class="td-pill">${esc(n)}</span>${esc(r.join(' · ') || n)}`; };
 
 async function viewMatiere(code) {
   tabbar('#/matieres');
@@ -619,7 +621,7 @@ async function viewMatiere(code) {
           return `${partHead}<div class="chaprow${sousCM(c) ? ' sous' : ''}">
             <button class="chap" data-chap="${esc(c.id)}" aria-pressed="${st.sel.has(c.id) ? (st.notions[c.id] ? 'mixed' : 'true') : 'false'}">
               <span class="box${st.notions[c.id] ? ' partiel' : ''}" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">${IC.check}</svg></span>
-              <span class="info"><span class="between"><span class="name">${esc(c.titre)}</span><span class="small muted">${pct(mm)}</span></span>
+              <span class="info"><span class="between"><span class="name">${nomChap(c)}</span><span class="small muted">${pct(mm)}</span></span>
               <span class="bar duo"><span class="seen" style="width:${Math.round((vus / ids.length) * 100)}%"></span><span style="width:${mm}%"></span></span>${etape ? `<span class="small muted etape">${esc(etape)}</span>` : ''}</span>
             </button>
             ${c.cours?.length || c.fiche?.length ? `<button class="icon-btn fiche-btn" data-fiche="${esc(c.id)}" aria-label="${c.cours?.length ? 'Notions à réviser' : 'Fiche de cours'} : ${esc(c.titre)}">${ic('book')}</button>` : ''}
@@ -738,7 +740,7 @@ async function viewRevMatiere(code, ouvrir) {
         const ns = notionsFiche(c), nf = ns.filter((n) => rev[S.cleNotion(c.id, n)]);
         const partHead = c.partie && c.partie !== chaps[ci - 1]?.partie ? `<div class="partie-head"><span>${esc(PARTIES[c.partie] || c.partie)}</span></div>` : '';
         return `${partHead}<details class="rchap${sousCM(c) ? ' sous' : ''}" data-rc="${esc(c.id)}" ${ouverts.has(c.id) ? 'open' : ''}>
-          <summary><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><b>${esc(c.titre)}</b><span class="small muted">${plural(c.cours.length, 'page')} · ${nf.length} / ${ns.length} notions révisées</span></span>
+          <summary><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><b>${nomChap(c)}</b><span class="small muted">${plural(c.cours.length, 'page')} · ${nf.length} / ${ns.length} notions révisées</span></span>
             <span class="dots" aria-hidden="true">${ns.map((n) => `<span class="pdot ${cls(c.id, n)}"></span>`).join('')}</span>${ic('down')}</summary>
           <div class="corps">${c.cours.map((p, pi) => `<div class="rpage"><a href="#/fiche/${enc(code)}/${enc(c.id)}/${pi}"><span>${esc(p.titre)}</span><span class="lire">Lire</span></a>
             ${p.notions.map((n) => { const k = S.cleNotion(c.id, n); return `<button class="ncheck" data-k="${esc(k)}" aria-pressed="${!!rev[k]}"><span class="box" aria-hidden="true"><svg class="ic" viewBox="0 0 24 24">${IC.check}</svg></span><span class="nom">${esc(n)}</span><span class="pdot ${cls(c.id, n)}" aria-hidden="true"></span></button>`; }).join('')}</div>`).join('')}
