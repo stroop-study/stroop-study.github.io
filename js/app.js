@@ -12,7 +12,7 @@ import * as S from './store.js';
 import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, planSession, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.6.5';
+const VERSION = '3.6.6';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -1320,7 +1320,13 @@ async function viewSession() {
     if (isChoice) return sameSet([...st.picked], it.bonnes);
     if (fmt === 'ordre') return st.order.every((v, i) => v === i);
     if (fmt === 'assoc') return it.paires.every((_, l) => Number(st.pairs[l]) === l);
-    if (fmt === 'tri') return it.items.every(([, cat], idx) => st.triPick[idx] === cat);
+    if (fmt === 'tri') {
+      // Grands tris : 1 erreur tolérée dès 8 éléments, 2 dès 12 (les erreurs restent affichées).
+      const err = it.items.filter(([, cat], idx) => st.triPick[idx] !== cat).length;
+      const tol = it.items.length >= 12 ? 2 : it.items.length >= 8 ? 1 : 0;
+      st.triErr = err;
+      return err <= tol;
+    }
     if (fmt === 'courte') { st.text = document.getElementById('rep')?.value || st.text; return checkCourte(st.text, it.reponses); }
     return false;
   };
@@ -1391,7 +1397,7 @@ async function viewSession() {
   };
   const feedback = (extraHtml = '') => {
     if (!st.answered) return '';
-    const title = st.timeout ? (st.autoValid ? (st.correct ? 'Temps écoulé, mais ta réponse était juste !' : 'Temps écoulé : ta réponse a été validée telle quelle.') : 'Temps écoulé !') : st.skip ? 'Pas de souci, on la reverra.' : st.requalifie ? 'C’est noté : réponse comptée juste.' : st.correct ? 'Bien joué !' : 'Pas tout à fait.';
+    const title = st.timeout ? (st.autoValid ? (st.correct ? 'Temps écoulé, mais ta réponse était juste !' : 'Temps écoulé : ta réponse a été validée telle quelle.') : 'Temps écoulé !') : st.skip ? 'Pas de souci, on la reverra.' : st.requalifie ? 'C’est noté : réponse comptée juste.' : st.correct ? (st.triErr ? `Validé, à ${st.triErr === 1 ? 'une erreur' : 'deux erreurs'} près : regarde la correction.` : 'Bien joué !') : 'Pas tout à fait.';
     return `<div class="feedback ${st.correct ? 'ok' : 'ko'}" role="status"><b>${title}</b>${baremeNote()}<div class="fb-expl">${extraHtml}${md(it.explication || '')}${figureHtml(it.figureCorrection)}${boxNote()}
       ${!st.correct ? ficheLink() : ''}</div></div>`;
   };

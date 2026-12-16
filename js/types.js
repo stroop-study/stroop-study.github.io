@@ -26,7 +26,7 @@ export function timeFor(it) {
   const f = formatOf(it);
   if (f === 'assoc') t += 7 * (it.paires?.length || 0);
   else if (f === 'tri') t += 5 * (it.items?.length || 0);
-  else if (f === 'ordre') t += 5 * (it.items?.length || 0);
+  else if (f === 'ordre') t += 10 * (it.items?.length || 0); // remettre en ordre demande de relire plusieurs fois
   else if (f === 'qcm') t += 10;
   if (it.type === 'cas') t += 10; // lire la situation avant la question
   if (f === 'courte') t += 10; // taper la réponse
