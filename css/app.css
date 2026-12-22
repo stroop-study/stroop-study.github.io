@@ -706,3 +706,7 @@ details.rchap[open]>summary .ic{transform:rotate(180deg)}
 /* 3.6.5 : saisie longue — animations en pause, champ isolé du reste de la page */
 body.saisie *,body.saisie *::before,body.saisie *::after{animation-play-state:paused!important;transition:none!important}
 .field textarea{contain:layout paint;resize:none;overflow-y:auto}
+
+.flag-open{cursor:pointer;flex:1;min-width:0;border-radius:10px;padding:4px 6px;margin:-4px -6px}
+.flag-open:hover,.flag-open:focus-visible{background:color-mix(in srgb,var(--muted) 12%,transparent);outline:none}
+.flag-open b::after{content:' ›';color:var(--muted)}

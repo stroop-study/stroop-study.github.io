@@ -12,7 +12,7 @@ import * as S from './store.js';
 import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, planSession, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.6.6';
+const VERSION = '3.6.7';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -854,6 +854,34 @@ function pageSheet(m, chap, notion) {
 
 const v1 = (v) => (Array.isArray(v) ? v[0] : v);
 const itemLabel = (it) => v1(it.recto) || v1(it.question) || v1(it.affirmation) || v1(it.scenario) || '';
+
+/** Aperçu complet d'une question signalée : énoncé, réponses (bonnes en vert) et explication. */
+function apercuSheet(code, it, entete = '', note = '') {
+  const m = S.getMatiere(code) || { code, couleur: coul(code) };
+  if (!it) { toast('Question introuvable dans le contenu actuel'); return; }
+  const n = nbVariantes(it), x = resolveVariants(it, 0), fmt = formatOf(x);
+  const okI = `<span class="mk s">${ic('check')}</span>`, noI = '<span class="mk s"></span>';
+  const ligne = (txt, ok) => `<div class="choice ${ok ? 'ok' : ''}" style="cursor:default">${ok ? okI : noI}<span>${md(txt)}</span></div>`;
+  let corps = '';
+  if (x.scenario) corps += `<p class="small" style="white-space:pre-wrap;margin:0">${md(x.scenario)}</p>`;
+  if (x.question) corps += `<p style="font-weight:700;margin:0">${md(x.question)}</p>`;
+  if (x.type === 'flashcard') corps += `<p style="font-weight:700;margin:0">${md(x.recto)}</p>${figureHtml(x.figure)}<div class="card" style="padding:12px"><b class="small">Verso</b><p class="small" style="margin:6px 0 0">${md(x.verso)}</p></div>`;
+  else if (fmt === 'vf') corps += `<p style="font-weight:700;margin:0">${md(x.affirmation)}</p><div class="list">${ligne('Vrai', x.vrai === true)}${ligne('Faux', x.vrai === false)}</div>`;
+  else if (fmt === 'qcu' || fmt === 'qcm') corps += `<div class="list">${(x.choix || []).map((c, i) => ligne(c, (x.bonnes || []).includes(i))).join('')}</div>`;
+  else if (fmt === 'ordre') corps += `<div class="card" style="padding:12px"><b class="small">Bon ordre</b><ol class="small" style="margin:6px 0 0;padding-left:20px">${x.items.map((t) => `<li>${md(t)}</li>`).join('')}</ol></div>`;
+  else if (fmt === 'assoc') corps += `<div class="card" style="padding:12px"><b class="small">Bonnes paires</b><ul class="small" style="margin:6px 0 0;padding-left:18px">${x.paires.map((q) => `<li>${md(q[0])} → ${md(q[1])}</li>`).join('')}</ul></div>`;
+  else if (fmt === 'tri') corps += x.categories.map((c, ci) => `<div class="card" style="padding:12px"><b class="small">${esc(c)}</b><ul class="small" style="margin:6px 0 0;padding-left:18px">${x.items.filter((t) => t[1] === ci).map((t) => `<li>${md(t[0])}</li>`).join('') || '<li class="muted">—</li>'}</ul></div>`).join('');
+  else if (fmt === 'courte') corps += `<div class="card" style="padding:12px"><b class="small">Réponses acceptées</b><p class="small" style="margin:6px 0 0">${(x.reponses || []).map(esc).join(' · ')}</p></div>`;
+  else if (fmt === 'redaction') corps += `<div class="card" style="padding:12px"><b class="small">Attendus</b><ul class="small" style="margin:6px 0 0;padding-left:18px">${(x.attendus || []).map((a) => `<li>${md(a)}</li>`).join('')}</ul></div>${x.corrige ? `<div class="card" style="padding:12px"><b class="small">Exemple de rédaction</b><p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(x.corrige)}</p></div>` : ''}`;
+  if (x.type !== 'flashcard' && x.figure) corps = figureHtml(x.figure) + corps;
+  const expl = x.explication ? `<div class="card" style="padding:12px"><b class="small">Explication</b><p class="small" style="margin:6px 0 0">${md(x.explication)}</p></div>` : '';
+  const meta = [typeLabel(x.type === 'cas' ? 'cas' : x.type), x.notion, n > 1 ? `variante 1 sur ${n}` : ''].filter(Boolean).map(esc).join(' · ');
+  openSheet(`<div class="between"><span class="small muted" style="font-weight:800">${esc(m.code)} · ${esc(it.id)}</span><button class="icon-btn" data-close aria-label="Fermer">${ic('close')}</button></div>
+    ${entete ? `<div class="small muted">${entete}</div>` : ''}
+    ${note ? `<div class="feedback" style="margin:0"><b class="small">Signalement</b><span class="small">« ${esc(note)} »</span></div>` : ''}
+    <div class="small muted">${meta}</div>
+    <div class="stack" style="display:flex;flex-direction:column;gap:10px">${corps}${expl}</div>`, `c-${m.couleur}`);
+}
 
 function boxSheet(m, x, b) {
   const its = x.items.filter((it) => (x.prog[it.id]?.box || 0) === b)
@@ -2049,8 +2077,8 @@ async function viewProfil(section) {
       <h2 class="section-title">Versions importées</h2>
       <div id="vers">${versionsHtml()}</div>`)
       : card(`<p class="muted small" style="margin:0">${S.libOk() ? 'Tu as accès au contenu commun. Ta progression est liée à ton compte ; l’administratrice de l’appli peut voir tes statistiques de testeur·se (temps, réponses, signalements).' : `Tu n’as pas encore accès au contenu commun. Donne cette adresse à l’admin : <b>${esc(auth.currentUser?.email || '')}</b>`}</p>`),
-    signalements: card(`<h2 class="section-title">Mes signalements</h2>${flags.length ? `<div class="list">${flags.map((f) => `<div class="between" style="align-items:flex-start"><div><b class="small">${esc(f.matiere)} · ${esc(f.item.id)}</b><div class="small muted">${esc(itemLabel(f.item))}</div>${f.flag.note ? `<div class="small">« ${esc(f.flag.note)} »</div>` : ''}</div><button class="flag-btn" data-unflag="${esc(f.matiere)}|${esc(f.item.id)}">Retirer</button></div>`).join('')}</div>` : '<p class="muted small" style="margin:0">Aucun signalement. Pendant une session, touche « Signaler » sous une question qui te semble fausse ou mal posée.</p>'}`)
-      + (S.isAdmin() ? card(`<h2 class="section-title">Signalements des invité·es</h2>${flagsInv === null ? `<p class="muted small" style="margin:0">Pour les voir, mets à jour les règles Firebase une fois : copie-les, puis colle-les dans Firebase (<b>Firestore → Règles</b>) et clique sur <b>Publier</b>.</p><button class="btn plain block" id="copyrules">${ic('copy')}Copier les règles</button>` : flagsInv.length ? `<div class="list">${flagsInv.map((f) => `<div class="between" style="align-items:flex-start"><div><b class="small">${esc(f.code)} · ${esc(f.item)}</b> <span class="small muted">par ${esc(f.prenom || f.email || 'un·e invité·e')}</span><div class="small muted">${esc(f.it ? itemLabel(f.it) : 'Question introuvable dans le contenu actuel')}</div>${f.note ? `<div class="small">« ${esc(f.note)} »</div>` : ''}</div><button class="flag-btn" data-unflaginv="${esc(f.sid)}">Retirer</button></div>`).join('')}</div>` : '<p class="muted small" style="margin:0">Aucun signalement de tes invité·es pour l’instant.</p>'}`) : '')
+    signalements: card(`<h2 class="section-title">Mes signalements</h2>${flags.length ? `<div class="list">${flags.map((f) => `<div class="between" style="align-items:flex-start"><div class="flag-open" role="button" tabindex="0" data-apercu="${esc(f.matiere)}|${esc(f.item.id)}"><b class="small">${esc(f.matiere)} · ${esc(f.item.id)}</b><div class="small muted">${esc(itemLabel(f.item))}</div>${f.flag.note ? `<div class="small">« ${esc(f.flag.note)} »</div>` : ''}</div><button class="flag-btn" data-unflag="${esc(f.matiere)}|${esc(f.item.id)}">Retirer</button></div>`).join('')}</div>` : '<p class="muted small" style="margin:0">Aucun signalement. Pendant une session, touche « Signaler » sous une question qui te semble fausse ou mal posée.</p>'}`)
+      + (S.isAdmin() ? card(`<h2 class="section-title">Signalements des invité·es</h2>${flagsInv === null ? `<p class="muted small" style="margin:0">Pour les voir, mets à jour les règles Firebase une fois : copie-les, puis colle-les dans Firebase (<b>Firestore → Règles</b>) et clique sur <b>Publier</b>.</p><button class="btn plain block" id="copyrules">${ic('copy')}Copier les règles</button>` : flagsInv.length ? `<div class="list">${flagsInv.map((f) => `<div class="between" style="align-items:flex-start"><div class="flag-open" role="button" tabindex="0" data-apercuinv="${esc(f.sid)}"><b class="small">${esc(f.code)} · ${esc(f.item)}</b> <span class="small muted">par ${esc(f.prenom || f.email || 'un·e invité·e')}</span><div class="small muted">${esc(f.it ? itemLabel(f.it) : 'Question introuvable dans le contenu actuel')}</div>${f.note ? `<div class="small">« ${esc(f.note)} »</div>` : ''}</div><button class="flag-btn" data-unflaginv="${esc(f.sid)}">Retirer</button></div>`).join('')}</div>` : '<p class="muted small" style="margin:0">Aucun signalement de tes invité·es pour l’instant.</p>'}`) : '')
       + ((flags.length || flagsInv?.length) ? `<button class="btn plain block" id="copyflags">${ic('copy')}Copier tout pour Claude</button>` : ''),
     aide: `<button class="card cfg-card" id="instP"><span><b>Installer Stroop sur mon téléphone</b><span class="small muted" style="display:block">Le tuto iPhone et Android, à partager aussi</span></span>${ic('next')}</button>
       <button class="card cfg-card" id="tutoP"><span><b>Comment fonctionne la boîte de Leitner ?</b><span class="small muted" style="display:block">Le petit tuto des 5 boîtes</span></span>${ic('next')}</button>
@@ -2120,6 +2148,9 @@ ${testeurs}` : '',
     ['dragleave', 'dragend'].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove('over')));
     drop.addEventListener('drop', async (e) => { e.preventDefault(); drop.classList.remove('over'); await importFiles([...(e.dataTransfer?.files || [])]); });
   }
+  const ouvrirF = (el, fn) => { el.onclick = fn; el.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fn(); } }; };
+  $app.querySelectorAll('[data-apercu]').forEach((el) => ouvrirF(el, () => { const f = flags.find((g) => `${g.matiere}|${g.item.id}` === el.dataset.apercu); if (f) apercuSheet(f.matiere, f.item, '', f.flag.note); }));
+  $app.querySelectorAll('[data-apercuinv]').forEach((el) => ouvrirF(el, () => { const f = (flagsInv || []).find((g) => g.sid === el.dataset.apercuinv); if (f) apercuSheet(f.code, f.it, `Signalé par ${esc(f.prenom || f.email || 'un·e invité·e')}`, f.note); }));
   $app.querySelectorAll('[data-unflaginv]').forEach((b) => b.onclick = async () => { await S.retirerFlagInvite(b.dataset.unflaginv); viewProfil(section); });
   document.getElementById('copyrules')?.addEventListener('click', async () => {
     try { const r = (await (await fetch('firestore.rules', { cache: 'no-store' })).text()).split('ADMIN_UID').join(auth.currentUser.uid); await navigator.clipboard.writeText(r); toast('Règles copiées ! Colle-les dans Firebase'); } catch { toast('Copie impossible sur cet appareil'); }
