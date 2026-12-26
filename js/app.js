@@ -12,7 +12,7 @@ import * as S from './store.js';
 import { today, isDue, dueDate, nextState, mastery, notionStats, seenCount, prioritize, planSession, shuffle, streak, INTERVALS, PRIO_NOMS, niveauxChapitre, filtrerOuvertes } from './leitner.js';
 import { TYPES, TYPE_KEYS, NIVEAUX, typeLabel, timeFor, formatOf, checkCourte, sameSet, resolveVariants, nbVariantes, normalize } from './types.js';
 
-const VERSION = '3.6.7';
+const VERSION = '3.6.8';
 const $app = document.getElementById('app');
 const $tab = document.getElementById('tabbar');
 const $halos = document.getElementById('halos');
@@ -1550,7 +1550,7 @@ async function viewSession() {
       const n = it.attendus.length, k = pts.size;
       body = `<h2 class="qt">${qText}</h2>
         ${!st.vu && !st.answered ? `<label class="field"><span class="sr">Ta réponse</span><textarea id="red" rows="7" autocorrect="off" autocapitalize="sentences" spellcheck="false" writingsuggestions="false" placeholder="Rédige ta réponse, ou fais-la dans ta tête, puis compare au corrigé. Rien n’est enregistré.">${esc(st.text)}</textarea></label>`
-          : `${st.text.trim() ? `<details class="card red-brouillon"><summary class="small"><b>Ta réponse</b></summary><p class="small" style="white-space:pre-wrap;margin:8px 0 0">${esc(st.text)}</p></details>` : ''}
+          : `${st.text.trim() ? `<details class="card red-brouillon" ${st.redFerme ? '' : 'open'}><summary class="small"><b>Ta réponse</b></summary><p class="small" style="white-space:pre-wrap;margin:8px 0 0">${esc(st.text)}</p></details>` : ''}
           <p class="small muted" style="margin:0">${st.answered ? 'Les points attendus :' : 'Coche les points que tu avais dans ta réponse :'}</p>
           <div class="list">${it.attendus.map((a, i) => `<button class="choice ${st.answered ? (pts.has(i) ? 'ok' : 'miss') : ''}" data-pt="${i}" aria-pressed="${pts.has(i)}" ${st.answered ? 'disabled' : ''}><span class="mk s">${pts.has(i) ? `<svg class="ic" viewBox="0 0 24 24">${IC.check}</svg>` : ''}</span><span>${md(a)}</span></button>`).join('')}</div>
           ${it.corrige && st.answered ? `<div class="card" style="padding:12px"><b class="small">Exemple de rédaction</b><p class="small" style="margin:6px 0 0;white-space:pre-wrap">${esc(it.corrige)}</p></div>` : ''}`}`;
@@ -1599,6 +1599,7 @@ async function viewSession() {
     const red = document.getElementById('red');
     if (red) red.oninput = () => { st.text = red.value; };
     document.getElementById('voirRed')?.addEventListener('click', () => { st.vu = true; son('flip'); render(); });
+    $app.querySelector('.red-brouillon')?.addEventListener('toggle', (e) => { st.redFerme = !e.target.open; });
     $app.querySelectorAll('[data-pt]').forEach((b) => b.onclick = () => { const i = Number(b.dataset.pt); st.points.has(i) ? st.points.delete(i) : st.points.add(i); son('tap'); render(); });
     document.getElementById('valRed')?.addEventListener('click', async () => { await answer(st.points.size / it.attendus.length >= 0.7); render(); montrer(); });
     const val = document.getElementById('val');
